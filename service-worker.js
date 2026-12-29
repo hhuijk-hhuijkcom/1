@@ -1,5 +1,5 @@
 /* Service Worker · 元旦新年站点离线缓存 */
-var CACHE = "ny2027-v1";
+var CACHE = "ny2027-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -31,6 +31,7 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf("/api/") === 0) return; // 接口请求走网络，不缓存
   e.respondWith(
     caches.match(e.request).then(function (cached) {
       if (cached) return cached;
