@@ -60,3 +60,13 @@ npx serve .
 `.gitcode/workflows/deploy-pages.yml`：当 `main` 分支收到 push（或手动触发）时，流水线会校验根目录 `index.html`，并自动把站点内容发布到 `gh-pages` 分支，供 AtomGit Pages 托管。
 
 > 说明：AtomGit Action 目前为内测功能，需在「项目设置 → 基础设置 → Actions 权限控制」中开启，并按提示申请流水线内测名额后方可运行。
+
+## 新年留言 · 多人一起聊（GitHub + Cloudflare）
+
+页面右下角工具栏的「留言」图标可打开多人留言面板：消息保存在 GitHub 仓库的 Issue 评论中，通过 `cloudflare-worker/` 里的 Cloudflare Worker 转发，**GitHub Token 只存在 Cloudflare 的 Secret**，前端不含任何密钥。
+
+- 读取：`GET https://hhuijk.us.ci/api/messages`（公开可读，页面每 10 秒轮询）
+- 发送：`POST https://hhuijk.us.ci/api/messages`（前端自动调用；若服务端设置了 `POST_PASSCODE` 需在面板填写口令）
+- 未部署 Worker 时，留言面板会提示「服务暂不可用」，不影响其它功能。
+
+部署方法见 [`cloudflare-worker/README.md`](cloudflare-worker/README.md)。
