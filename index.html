@@ -5,8 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#070a1c" />
   <title>🎉 元旦快乐 · 2027 新年快乐</title>
-  <meta name="description" content="2027 元旦新年快乐 —— 辞旧迎新，万物可期。愿你所得皆所愿，所行化坦途。" />
+  <meta name="description" content="2027 元旦新年快乐 —— 辞旧迎新，万物可期。点击许下新年心愿，点亮属于你的烟花。" />
+  <meta name="keywords" content="元旦,新年,2027,Happy New Year,新年快乐,新年祝福,倒计时,许愿" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="🎉 元旦快乐 · 2027 新年快乐" />
+  <meta property="og:description" content="辞旧迎新，万物可期。点击许下新年心愿，点亮属于你的烟花。" />
+  <meta property="og:site_name" content="元旦快乐 2027" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="🎉 元旦快乐 · 2027 新年快乐" />
+  <meta name="twitter:description" content="愿新的一年，所求皆如愿，所行化坦途。" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎉</text></svg>" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 <body>
@@ -17,6 +27,26 @@
 
   <!-- 巨型年份水印 -->
   <div class="watermark" aria-hidden="true">2027</div>
+
+  <!-- 孔明灯容器 -->
+  <div class="lanterns" id="lanterns" aria-hidden="true"></div>
+
+  <!-- 顶部工具栏 -->
+  <div class="toolbar" role="group" aria-label="快捷操作">
+    <button class="tool-btn" id="soundBtn" type="button" title="开启声音" aria-label="开启声音">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+    </button>
+    <button class="tool-btn" id="lanternBtn" type="button" title="写下心愿" aria-label="写下心愿">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v2h4V3"/><path d="M6 9a6 6 0 0 1 12 0c0 5.5-2 9.5-6 9.5S6 14.5 6 9Z"/><path d="M12 21v-2"/></svg>
+    </button>
+    <button class="tool-btn" id="galleryBtn" type="button" title="心愿墙" aria-label="心愿墙">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span class="badge" id="wishBadge" hidden>0</span>
+    </button>
+    <button class="tool-btn" id="shareBtn" type="button" title="分享祝福" aria-label="分享祝福">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5"/><path d="M8.6 13.5 15.4 17.5"/></svg>
+    </button>
+  </div>
 
   <main class="hero">
     <p class="eyebrow">HAPPY NEW YEAR · <span id="yearLabel">2027</span></p>
@@ -53,6 +83,36 @@
   <footer class="footer">
     <span>© <span id="footYear">2027</span> 元旦 · 愿新年胜旧年</span>
   </footer>
+
+  <!-- 许愿弹窗 -->
+  <div class="modal" id="wishModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="wishModalTitle">
+      <h2 id="wishModalTitle">写下你的新年心愿</h2>
+      <p class="modal-sub">心愿会化作孔明灯，缓缓升向夜空。</p>
+      <textarea id="wishInput" class="wish-input" maxlength="40" placeholder="例如：新年快乐，万事胜意！"></textarea>
+      <div class="wish-counter"><span id="wishCount">0</span>/40</div>
+      <div class="modal-actions">
+        <button class="btn-sm ghost" type="button" data-close>取消</button>
+        <button class="btn-sm primary" type="button" id="wishSubmit">放飞心愿</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 心愿墙弹窗 -->
+  <div class="modal" id="galleryModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+      <h2 id="galleryTitle">心愿墙</h2>
+      <p class="modal-sub">这里收藏着大家放飞的心愿（保存在本机）。</p>
+      <ul class="wish-list" id="wishList"></ul>
+      <div class="modal-actions">
+        <button class="btn-sm ghost" type="button" id="clearWishes">清空</button>
+        <button class="btn-sm primary" type="button" data-close>关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
   <script src="assets/js/main.js"></script>
 </body>
