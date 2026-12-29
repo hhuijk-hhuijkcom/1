@@ -1,7 +1,7 @@
 /* ===== 元旦新年 · 交互与动画 =====
  * 纯原生 JS，无依赖。
  * - 星空 + 雪花背景 / 烟花粒子（自动 + 点击发射）
- * - 倒计时 + 祝福语打字机
+ * - 倒计时（元旦结束后自动切换为春节倒计时）+ 祝福语打字机
  * - 音效 & 背景音乐（Web Audio 合成）
  * - 许愿孔明灯 + 心愿墙（localStorage 持久化）
  * - 一键分享 + PWA（Service Worker 离线）
@@ -11,7 +11,14 @@
 
   /* ---------- 配置 ---------- */
   var TARGET_YEAR = 2027;
-  var TARGET = new Date(TARGET_YEAR, 0, 1, 0, 0, 0); // 2027-01-01 00:00:00 本地时间
+  // 倒计时里程碑：第一个未到的时间点即为当前倒计时目标
+  var MILESTONES = [
+    { year: 2027, month: 1, day: 1, label: "元旦", eyebrow: "HAPPY NEW YEAR · " },
+    { year: 2027, month: 2, day: 6, label: "春节", eyebrow: "SPRING FESTIVAL · " }
+  ].map(function (m) {
+    m.date = new Date(m.year, m.month - 1, m.day, 0, 0, 0);
+    return m;
+  });
 
   var WISHES = [
     "愿新的一年，所求皆如愿，所行化坦途。",
@@ -95,7 +102,6 @@
   /* ---------- 音效 / 背景音乐（Web Audio 合成，零依赖） ---------- */
   var Sound = (function () {
     var ctx = null, master = null, enabled = false, timer = null, idx = 0;
-    // 近似《新年好》欢快旋律（频率 Hz），循环播放
     var MELODY = [392.00, 392.00, 392.00, 523.25, 440.00, 392.00, 440.00, 523.25,
                   392.00, 523.25, 587.33, 523.25, 440.00, 392.00, 329.63, 392.00];
 
@@ -295,7 +301,7 @@
     requestAnimationFrame(loop);
   }
 
-  /* ---------- 倒计时 ---------- */
+  /* ---------- 倒计时（多里程碑：元旦 → 春节） ---------- */
   var el = {
     days: document.getElementById("days"),
     hours: document.getElementById("hours"),
@@ -305,13 +311,36 @@
   var hero = document.querySelector(".hero");
   var wishEl = document.getElementById("wish");
   var wishBtn = document.getElementById("wishBtn");
+  var titleEl = document.querySelector(".title");
+  var eyebrowEl = document.querySelector(".eyebrow");
+  var captionEl = document.getElementById("countdownCaption");
   var celebrated = false;
+  var activeIndex = -1;
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
 
+  function getActiveMilestone() {
+    var now = Date.now();
+    for (var i = 0; i < MILESTONES.length; i++) {
+      if (MILESTONES[i].date.getTime() > now) return i;
+    }
+    return -1;
+  }
+
+  function applyMilestone(m) {
+    if (captionEl) captionEl.textContent = "距离 " + m.year + " " + m.label + " 还有";
+    if (titleEl) titleEl.textContent = (m.label === "春节" ? "新春快乐" : "元旦快乐");
+    if (eyebrowEl && eyebrowEl.firstChild && eyebrowEl.firstChild.nodeType === 3) {
+      eyebrowEl.firstChild.nodeValue = m.eyebrow;
+    }
+    var yl = document.getElementById("yearLabel");
+    if (yl) yl.textContent = m.year;
+    document.title = (m.label === "春节" ? "🧧 新春快乐 · 2027 春节" : "🎉 元旦快乐 · 2027 新年快乐");
+  }
+
   function tickCountdown() {
-    var diff = TARGET - new Date();
-    if (diff <= 0) {
+    var idx = getActiveMilestone();
+    if (idx < 0) {
       el.days.textContent = "00";
       el.hours.textContent = "00";
       el.minutes.textContent = "00";
@@ -319,7 +348,21 @@
       enterCelebrate();
       return;
     }
-    var sec = Math.floor(diff / 1000);
+    var m = MILESTONES[idx];
+    if (idx !== activeIndex) {
+      var prev = activeIndex;
+      activeIndex = idx;
+      applyMilestone(m);
+      // 跨过上一个节点（如元旦 0 点后切换到春节）：庆祝 + 提示
+      if (prev !== -1 && idx > prev) {
+        showToast("新年快乐！已切换为 " + m.year + " " + m.label + "倒计时");
+        for (var k = 0; k < 8; k++) {
+          (function (n) { setTimeout(function () { launchRocket(); }, n * 150); })(k);
+        }
+        Sound.sparkle();
+      }
+    }
+    var sec = Math.max(0, Math.floor((m.date - new Date()) / 1000));
     el.days.textContent = pad(Math.floor(sec / 86400));
     el.hours.textContent = pad(Math.floor((sec % 86400) / 3600));
     el.minutes.textContent = pad(Math.floor((sec % 3600) / 60));
@@ -527,7 +570,6 @@
     loadWishes();
     updateBadge();
 
-    // 声音开关
     if (soundBtn) {
       soundBtn.addEventListener("click", function () {
         Sound.toggle();
@@ -538,7 +580,6 @@
       });
     }
 
-    // 打开许愿
     var lanternBtn = $("lanternBtn");
     if (lanternBtn) {
       lanternBtn.addEventListener("click", function () {
@@ -563,7 +604,6 @@
       });
     }
 
-    // 心愿墙
     var galleryBtn = $("galleryBtn");
     if (galleryBtn) {
       galleryBtn.addEventListener("click", function () {
@@ -574,11 +614,9 @@
     var clearBtn = $("clearWishes");
     if (clearBtn) clearBtn.addEventListener("click", clearWishes);
 
-    // 分享
     var shareBtn = $("shareBtn");
     if (shareBtn) shareBtn.addEventListener("click", shareSite);
 
-    // 关闭按钮 / 遮罩 / Esc
     Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (b) {
       b.addEventListener("click", function () { closeModal(b.closest(".modal")); });
     });
@@ -592,7 +630,6 @@
       }
     });
 
-    // PWA：注册 Service Worker
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
         navigator.serviceWorker.register("service-worker.js").catch(function () { /* ignore */ });
@@ -628,14 +665,13 @@
 
   /* ---------- 启动 ---------- */
   function init() {
-    document.getElementById("yearLabel").textContent = TARGET_YEAR;
     document.getElementById("footYear").textContent = TARGET_YEAR;
 
     resize();
+    initUI();
     tickCountdown();
     setInterval(tickCountdown, 1000);
 
-    initUI();
     requestAnimationFrame(loop);
 
     setTimeout(function () {
