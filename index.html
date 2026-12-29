@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070a1c" />
+  <title>🎉 元旦快乐 · 2027 新年快乐</title>
+  <meta name="description" content="2027 元旦新年快乐 —— 辞旧迎新，万物可期。愿你所得皆所愿，所行化坦途。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎉</text></svg>" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <!-- 背景层：星空 + 雪花 -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <!-- 前景层：烟花 -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- 巨型年份水印 -->
+  <div class="watermark" aria-hidden="true">2027</div>
+
+  <main class="hero">
+    <p class="eyebrow">HAPPY NEW YEAR · <span id="yearLabel">2027</span></p>
+
+    <h1 class="title">元旦快乐</h1>
+    <p class="subtitle">辞旧迎新 · 万物可期</p>
+
+    <section class="countdown" id="countdown" aria-label="距离新年倒计时">
+      <div class="unit">
+        <span class="num" id="days">00</span>
+        <span class="label">天</span>
+      </div>
+      <div class="unit">
+        <span class="num" id="hours">00</span>
+        <span class="label">时</span>
+      </div>
+      <div class="unit">
+        <span class="num" id="minutes">00</span>
+        <span class="label">分</span>
+      </div>
+      <div class="unit">
+        <span class="num" id="seconds">00</span>
+        <span class="label">秒</span>
+      </div>
+    </section>
+
+    <p class="wish" id="wish" aria-live="polite"></p>
+
+    <button class="btn" id="wishBtn" type="button">
+      点亮祝福<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.7 6.2 5.1 10.6 12 12-6.9 1.4-11.3 5.8-12 12-.7-6.2-5.1-10.6-12-12C6.9 10.6 11.3 6.2 12 0z"/></svg>
+    </button>
+  </main>
+
+  <footer class="footer">
+    <span>© <span id="footYear">2027</span> 元旦 · 愿新年胜旧年</span>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
