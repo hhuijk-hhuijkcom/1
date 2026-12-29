@@ -123,6 +123,12 @@ body {
 }
 
 /* ===== 倒计时 ===== */
+.countdown-caption {
+  margin: 0 0 0.7rem;
+  font-size: clamp(0.8rem, 2.4vw, 1rem);
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+}
 .countdown {
   display: flex;
   gap: clamp(0.5rem, 2.4vw, 1.2rem);
