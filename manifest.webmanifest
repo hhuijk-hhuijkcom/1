@@ -1,0 +1,20 @@
+{
+  "name": "元旦快乐 2027",
+  "short_name": "元旦快乐",
+  "description": "2027 元旦新年快乐祝福页 · 烟花 / 倒计时 / 许愿",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070a1c",
+  "theme_color": "#070a1c",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
