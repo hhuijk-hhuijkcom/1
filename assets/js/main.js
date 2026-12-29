@@ -545,6 +545,135 @@
     }
   }
 
+  /* ---------- 新年留言（GitHub Issue + Cloudflare Worker 中转） ---------- */
+  var chatTimer = null;
+  function chatApiBase() {
+    if (window.CHAT_API) return window.CHAT_API;
+    var h = location.hostname;
+    if (h === "127.0.0.1" || h === "localhost") return location.origin + "/api/messages";
+    return "https://hhuijk.us.ci/api/messages";
+  }
+  function fmtChatTime(ts) {
+    try {
+      var d = new Date(ts);
+      var p = function (n) { return (n < 10 ? "0" : "") + n; };
+      return p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    } catch (e) { return ""; }
+  }
+  function initChat() {
+    var chatBtn = $("chatBtn");
+    var chatModal = $("chatModal");
+    var chatList = $("chatList");
+    var chatName = $("chatName");
+    var chatText = $("chatText");
+    var chatPass = $("chatPass");
+    var chatSend = $("chatSend");
+    if (!chatBtn || !chatModal || !chatList) return;
+    var chatSeq = 0;
+
+    function renderChat(msgs) {
+      chatList.innerHTML = "";
+      if (!msgs || msgs.length === 0) {
+        var empty = document.createElement("div");
+        empty.className = "chat-empty";
+        empty.textContent = "还没有留言，快来抢个沙发～";
+        chatList.appendChild(empty);
+        return;
+      }
+      msgs.slice(-100).forEach(function (m) {
+        var raw = (m.text || "").toString();
+        var idx = raw.indexOf("：");
+        var who = m.user || "匿名";
+        var body = raw;
+        if (idx > 0 && idx < 25) { who = raw.slice(0, idx); body = raw.slice(idx + 1); }
+        var item = document.createElement("div");
+        item.className = "chat-item";
+        var head = document.createElement("div");
+        head.className = "chat-head";
+        var whoEl = document.createElement("span");
+        whoEl.className = "chat-who";
+        whoEl.textContent = who;
+        var timeEl = document.createElement("span");
+        timeEl.className = "chat-time";
+        timeEl.textContent = fmtChatTime(m.ts);
+        head.appendChild(whoEl);
+        head.appendChild(timeEl);
+        var bodyEl = document.createElement("div");
+        bodyEl.className = "chat-body";
+        bodyEl.textContent = body;
+        item.appendChild(head);
+        item.appendChild(bodyEl);
+        chatList.appendChild(item);
+      });
+      chatList.scrollTop = chatList.scrollHeight;
+    }
+
+    function loadChat() {
+      var seq = ++chatSeq;
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var opts = { cache: "no-store" };
+      if (ctrl) opts.signal = ctrl.signal;
+      var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
+      fetch(chatApiBase(), opts).then(function (r) {
+        clearTimeout(to);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (seq !== chatSeq) return; // 忽略过期响应，避免覆盖最新
+        renderChat(d.messages || []);
+      }).catch(function () {
+        if (seq !== chatSeq) return;
+        if (!chatList.dataset.loaded) {
+          chatList.innerHTML = "";
+          var e = document.createElement("div");
+          e.className = "chat-empty";
+          e.textContent = "留言服务暂不可用（可能尚未部署 Cloudflare Worker）";
+          chatList.appendChild(e);
+        }
+      });
+    }
+    function startPolling() {
+      stopPolling();
+      chatList.dataset.loaded = "1";
+      loadChat();
+      chatTimer = setInterval(loadChat, 10000);
+    }
+    function stopPolling() {
+      if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+    }
+
+    chatBtn.addEventListener("click", function () {
+      openModal(chatModal);
+      startPolling();
+    });
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (chatModal.hidden) stopPolling();
+      }).observe(chatModal, { attributes: true, attributeFilter: ["hidden"] });
+    }
+
+    if (chatSend) {
+      chatSend.addEventListener("click", function () {
+        var text = (chatText && chatText.value || "").trim();
+        if (!text) { showToast("说点什么再发送吧～"); return; }
+        var payload = { name: (chatName && chatName.value || "").trim() || "匿名", text: text };
+        var headers = { "Content-Type": "application/json" };
+        if (chatPass && chatPass.value) headers["x-passcode"] = chatPass.value;
+        chatSend.disabled = true;
+        fetch(chatApiBase(), { method: "POST", headers: headers, body: JSON.stringify(payload) })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            chatSend.disabled = false;
+            if (!res.ok) { showToast("发送失败：" + ((res.d && res.d.error) || "请稍后再试")); return; }
+            if (chatText) chatText.value = "";
+            showToast("留言已发送");
+            loadChat();
+          })
+          .catch(function () { chatSend.disabled = false; showToast("发送失败，请检查网络或服务配置"); });
+      });
+    }
+  }
+
   /* ---------- 点击涟漪 ---------- */
   function ripple(x, y) {
     if (reducedMotion) return;
@@ -635,6 +764,8 @@
         navigator.serviceWorker.register("service-worker.js").catch(function () { /* ignore */ });
       });
     }
+
+    initChat();
   }
 
   /* ---------- 事件：点击放烟花 ---------- */
