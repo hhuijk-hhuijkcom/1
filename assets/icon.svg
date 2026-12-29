@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="28%" r="85%">
+      <stop offset="0" stop-color="#243063"/>
+      <stop offset="1" stop-color="#070a1c"/>
+    </radialGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff7d6"/>
+      <stop offset="1" stop-color="#ffb02e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M256 70l22 66 66 22-66 22-22 66-22-66-66-22 66-22z" fill="url(#g)"/>
+  <path d="M150 150l10 30 30 10-30 10-10 30-10-30-30-10 30-10z" fill="#ff5e7e" opacity="0.9"/>
+  <path d="M372 128l8 24 24 8-24 8-8 24-8-24-24-8 24-8z" fill="#7ee8fa" opacity="0.9"/>
+  <text x="256" y="400" font-family="Arial, Helvetica, sans-serif" font-size="150" font-weight="800" text-anchor="middle" fill="url(#g)">2027</text>
+</svg>
