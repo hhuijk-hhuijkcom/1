@@ -487,6 +487,8 @@ body.modal-open { overflow: hidden; }
   border-radius: 999px;
   cursor: pointer;
   border: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
   transition: transform 0.15s ease, filter 0.2s ease;
 }
 .btn-sm:active { transform: scale(0.97); }
@@ -528,3 +530,43 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .lantern, .ripple { display: none; }
 }
+
+/* ===== 新年留言 ===== */
+.chat-card { width: min(96vw, 520px); }
+.chat-list {
+  height: 44vh;
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 2px;
+  margin-bottom: 12px;
+}
+.chat-empty { color: var(--ink-soft); text-align: center; padding: 24px 10px; font-size: 0.9rem; }
+.chat-item {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 215, 110, 0.15);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.chat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+.chat-who { font-size: 0.82rem; font-weight: 700; color: var(--gold-2); }
+.chat-time { font-size: 0.68rem; color: var(--ink-soft); white-space: nowrap; }
+.chat-body { font-size: 0.92rem; line-height: 1.5; color: #f2f5ff; word-break: break-word; white-space: pre-wrap; }
+.chat-form { display: flex; flex-direction: column; gap: 8px; }
+.chat-name, .chat-pass {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 215, 110, 0.25);
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+}
+.chat-name { max-width: 55%; }
+.chat-name:focus, .chat-pass:focus { border-color: var(--gold-2); }
+.chat-text { min-height: 64px; }
+.chat-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+.chat-actions .chat-pass { flex: 1; }
