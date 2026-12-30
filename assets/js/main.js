@@ -861,39 +861,109 @@
   }
 
   /* ---------- 工具栏 / 弹窗 / PWA 初始化 ---------- */
-  /* ---------- 新年留言（Waline 匿名评论，无需登录） ---------- */
+  /* ---------- 新年留言（Giscus / Utterances / Waline） ---------- */
   var WALINE_SERVER = window.WALINE_SERVER || "https://YOUR-WALINE.vercel.app"; // 部署 Waline 后改成你的服务端地址
-  var walineMounted = false;
+  var GISCUS_CONFIG = {
+    repo: "hhuijk-hhuijkcom/1",
+    repoId: "R_kgDOWmAJsQ",
+    category: "General",
+    categoryId: "DIC_kwDOWmAJsc4DOwy9"
+  };
+  var UTTERANCES_CONFIG = {
+    repo: "hhuijk-hhuijkcom/1",
+    issueTerm: "pathname"
+  };
+  var walineMounted = false, giscusMounted = false, utterancesMounted = false;
+
+  function mountGiscus() {
+    if (giscusMounted) return;
+    giscusMounted = true;
+    var host = $("giscusHost");
+    if (!host) return;
+    var s = document.createElement("script");
+    s.src = "https://giscus.app/client.js";
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    s.setAttribute("data-repo", GISCUS_CONFIG.repo);
+    s.setAttribute("data-repo-id", GISCUS_CONFIG.repoId);
+    s.setAttribute("data-category", GISCUS_CONFIG.category);
+    s.setAttribute("data-category-id", GISCUS_CONFIG.categoryId);
+    s.setAttribute("data-mapping", "pathname");
+    s.setAttribute("data-strict", "0");
+    s.setAttribute("data-reactions-enabled", "1");
+    s.setAttribute("data-emit-metadata", "0");
+    s.setAttribute("data-input-position", "bottom");
+    s.setAttribute("data-theme", "transparent_dark");
+    s.setAttribute("data-lang", "zh-CN");
+    s.setAttribute("data-loading", "lazy");
+    host.appendChild(s);
+  }
+
+  function mountUtterances() {
+    if (utterancesMounted) return;
+    utterancesMounted = true;
+    var host = $("utterancesHost");
+    if (!host) return;
+    var s = document.createElement("script");
+    s.src = "https://utteranc.es/client.js";
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    s.setAttribute("repo", UTTERANCES_CONFIG.repo);
+    s.setAttribute("issue-term", UTTERANCES_CONFIG.issueTerm);
+    s.setAttribute("theme", "github-dark");
+    host.appendChild(s);
+  }
+
+  function mountWaline() {
+    if (walineMounted) return;
+    walineMounted = true;
+    var host = $("waline");
+    if (!host) return;
+    var configured = WALINE_SERVER && WALINE_SERVER.indexOf("YOUR-WALINE") === -1;
+    if (!configured || typeof window.Waline === "undefined") {
+      host.innerHTML = '<div class="chat-empty">评论服务尚未配置：部署 Waline 后，把 serverURL 填入 assets/js/main.js 顶部的 WALINE_SERVER 即可。</div>';
+      return;
+    }
+    try {
+      window.Waline.init({
+        el: "#waline",
+        serverURL: WALINE_SERVER,
+        lang: "zh-CN",
+        dark: true,
+        login: "disable",
+        requiredMeta: ["nick"],
+        placeholder: "写下你的新年祝福（填个昵称即可，无需登录）…"
+      });
+    } catch (e) {
+      host.innerHTML = '<div class="chat-empty">评论加载失败：' + ((e && e.message) || e) + '</div>';
+    }
+  }
+
   function initWaline() {
     var chatBtn = $("chatBtn");
     var chatModal = $("chatModal");
-    var host = $("waline");
-    if (!chatBtn || !chatModal || !host) return;
-    function mount() {
-      if (walineMounted) return;
-      walineMounted = true;
-      var configured = WALINE_SERVER && WALINE_SERVER.indexOf("YOUR-WALINE") === -1;
-      if (!configured || typeof window.Waline === "undefined") {
-        host.innerHTML = '<div class="chat-empty">评论服务尚未配置：部署 Waline 后，把 serverURL 填入 assets/js/main.js 顶部的 WALINE_SERVER 即可。</div>';
-        return;
-      }
-      try {
-        window.Waline.init({
-          el: "#waline",
-          serverURL: WALINE_SERVER,
-          lang: "zh-CN",
-          dark: true,
-          login: "disable",
-          requiredMeta: ["nick"],
-          placeholder: "写下你的新年祝福（填个昵称即可，无需登录）…"
-        });
-      } catch (e) {
-        host.innerHTML = '<div class="chat-empty">评论加载失败：' + ((e && e.message) || e) + '</div>';
-      }
+    if (!chatBtn || !chatModal) return;
+    var tabs = document.querySelectorAll(".chat-tab");
+    var panels = { giscus: $("giscusPanel"), utterances: $("utterancesPanel"), waline: $("walinePanel") };
+    var mounters = { giscus: mountGiscus, utterances: mountUtterances, waline: mountWaline };
+    function selectTab(name) {
+      Array.prototype.forEach.call(tabs, function (t) {
+        var on = t.getAttribute("data-tab") === name;
+        t.classList.toggle("on", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      Object.keys(panels).forEach(function (k) {
+        if (panels[k]) panels[k].hidden = (k !== name);
+      });
+      if (mounters[name]) setTimeout(mounters[name], 20);
     }
+    Array.prototype.forEach.call(tabs, function (t) {
+      t.addEventListener("click", function () { selectTab(t.getAttribute("data-tab")); });
+    });
     chatBtn.addEventListener("click", function () {
       openModal(chatModal);
-      setTimeout(mount, 30);
+      var active = document.querySelector(".chat-tab.on") || tabs[0];
+      selectTab(active ? active.getAttribute("data-tab") : "giscus");
     });
   }
 
