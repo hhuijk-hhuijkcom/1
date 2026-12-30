@@ -128,8 +128,21 @@
   <div class="modal" id="chatModal" hidden>
     <div class="modal-card chat-card" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
       <h2 id="chatTitle">新年留言 · 一起聊聊</h2>
-      <p class="modal-sub">匿名留言 · 填个昵称即可，无需登录</p>
-      <div id="waline" class="waline-wrap"></div>
+      <p class="modal-sub">选一个评论区，用 GitHub 账号登录即可留言</p>
+      <div class="chat-tabs" role="tablist" aria-label="评论系统">
+        <button class="chat-tab on" type="button" role="tab" aria-selected="true" data-tab="giscus">Giscus 评论</button>
+        <button class="chat-tab" type="button" role="tab" aria-selected="false" data-tab="utterances">Utterances 评论</button>
+        <button class="chat-tab" type="button" role="tab" aria-selected="false" data-tab="waline">匿名留言</button>
+      </div>
+      <div class="chat-panel" id="giscusPanel">
+        <div class="comments-host" id="giscusHost"></div>
+      </div>
+      <div class="chat-panel" id="utterancesPanel" hidden>
+        <div class="comments-host" id="utterancesHost"></div>
+      </div>
+      <div class="chat-panel" id="walinePanel" hidden>
+        <div id="waline" class="waline-wrap"></div>
+      </div>
       <div class="modal-actions">
         <button class="btn-sm ghost" type="button" data-close>关闭</button>
       </div>
