@@ -187,6 +187,7 @@
   var particles = [];
   var flashes = [];
   var smoke = [];
+  var trails = [];
   var intensity = 1.6; // 愉悦强度：越临近新年越大，烟花越多
 
   function pickColor() { return PALETTE[(Math.random() * PALETTE.length) | 0]; }
@@ -268,6 +269,19 @@
     fxCtx.fillStyle = "rgba(0,0,0,0.16)";
     fxCtx.fillRect(0, 0, W, H);
 
+    // 发射烟雾轨迹
+    fxCtx.globalCompositeOperation = "source-over";
+    for (var tr = trails.length - 1; tr >= 0; tr--) {
+      var tt = trails[tr];
+      tt.x += tt.vx; tt.y += tt.vy; tt.size += tt.grow; tt.life -= tt.decay;
+      if (tt.life <= 0) { trails.splice(tr, 1); continue; }
+      fxCtx.globalAlpha = tt.life * 0.16;
+      fxCtx.fillStyle = "#c9cede";
+      fxCtx.beginPath();
+      fxCtx.arc(tt.x, tt.y, tt.size, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+
     // 烟雾（火花之下、柔和灰白扩散，轻量绘制）
     fxCtx.globalCompositeOperation = "source-over";
     for (var s = smoke.length - 1; s >= 0; s--) {
@@ -317,6 +331,15 @@
       fxCtx.arc(r.x, r.y + 8, 2.8, 0, Math.PI * 2);
       fxCtx.fill();
       fxCtx.globalAlpha = 1;
+      // 发射烟雾轨迹
+      if (Math.random() < 0.85) {
+        trails.push({
+          x: r.x + rand(-2, 2), y: r.y + rand(0, 5),
+          vx: rand(-0.25, 0.25), vy: rand(0.2, 0.7),
+          life: 1, decay: rand(0.03, 0.055), size: rand(2.5, 5.5), grow: rand(0.25, 0.5)
+        });
+        if (trails.length > 320) trails.splice(0, trails.length - 320);
+      }
       if (r.y <= r.ty || r.vy > -1) {
         if (r.big) { firecracker(r.x, r.y); }
         else { burst(r.x, r.y, r.color, Math.random() < 0.25); }
