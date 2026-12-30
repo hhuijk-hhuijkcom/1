@@ -576,6 +576,32 @@ body.modal-open { overflow: hidden; }
 .waline-wrap .chat-empty { color: var(--ink-soft); text-align: center; padding: 40px 12px; font-size: 0.9rem; line-height: 1.6; }
 .chat-card .modal-actions { margin-top: 12px; }
 
+/* ===== 评论系统切换（Giscus / Utterances / Waline） ===== */
+.chat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.chat-tab {
+  font-family: inherit;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.chat-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.chat-tab.on {
+  color: #3a2600;
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-2) 55%, var(--gold-3));
+  border-color: transparent;
+}
+.chat-panel[hidden] { display: none; }
+.comments-host { min-height: 200px; }
+.comments-host .giscus, .comments-host .utterances { margin: 0 auto; }
+.comments-host iframe { color-scheme: dark; }
+
 /* ===== 页脚入口链接 ===== */
 .footer-links { display: block; margin-top: 5px; }
 .footer-links a { color: rgba(220,230,255,0.78); text-decoration: none; border-bottom: 1px dotted rgba(255,215,110,0.4); }
