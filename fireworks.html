@@ -42,6 +42,18 @@
   .controls button:hover, .controls a:hover { transform: translateY(-2px); background: rgba(140,180,255,.22); box-shadow: 0 12px 30px -14px rgba(120,165,255,.9); }
   .controls button.on { background: linear-gradient(180deg, rgba(140,180,255,.5), rgba(90,125,235,.35)); border-color: rgba(170,200,255,.6); }
   #boomBtn { background: linear-gradient(180deg, rgba(255,200,90,.95), rgba(255,140,30,.9)); color: #3a2600; border: none; font-weight: 700; box-shadow: 0 12px 34px -14px rgba(255,170,40,.9); }
+  #musicBtn { display: none; }
+  #musicBtn.show { display: inline-block; animation: eggPop .5s ease; }
+  @keyframes eggPop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+  .egg-toast {
+    position: fixed; z-index: 5; left: 50%; top: max(18vh, 110px); transform: translate(-50%, -10px);
+    padding: 10px 22px; border-radius: 999px; font-size: 15px; letter-spacing: .08em; white-space: nowrap;
+    color: #fff3d6; background: linear-gradient(180deg, rgba(255,170,60,.32), rgba(255,110,40,.22));
+    border: 1px solid rgba(255,200,120,.55); box-shadow: 0 12px 34px -16px rgba(255,160,50,.9);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transition: opacity .5s ease, transform .5s ease;
+  }
+  .egg-toast.show { opacity: 1; transform: translate(-50%, 0); }
   @media (prefers-reduced-motion: reduce) { .hud h1 { filter: none; } }
 </style>
 </head>
@@ -55,8 +67,11 @@
   <button id="boomBtn" type="button">放一场鞭炮</button>
   <button id="autoBtn" type="button" class="on">自动 开</button>
   <button id="soundBtn" type="button">音效 关</button>
+  <button id="musicBtn" type="button">🎵 彩蛋音乐</button>
   <a href="index.html">← 返回首页</a>
 </div>
+<div id="eggToast" class="egg-toast">🎉 点击 50 次，彩蛋音频已解锁</div>
+<audio id="eggAudio" src="assets/audio/taishf.mp3" loop preload="auto"></audio>
 <script>
 (function () {
   "use strict";
@@ -243,9 +258,38 @@
   }
   document.addEventListener("pointerdown", startSoundOnGesture, true);
   document.addEventListener("keydown", startSoundOnGesture, true);
+  // 彩蛋：点击 50 次后出现并播放音频
+  var eggClicks = 0, eggUnlocked = false, eggHideTimer = null;
+  var eggAudio = document.getElementById("eggAudio");
+  var musicBtn = document.getElementById("musicBtn");
+  var eggToast = document.getElementById("eggToast");
+  eggAudio.volume = 0.8;
+  function unlockEgg() {
+    eggUnlocked = true;
+    musicBtn.classList.add("show", "on");
+    eggToast.classList.add("show");
+    clearTimeout(eggHideTimer);
+    eggHideTimer = setTimeout(function () { eggToast.classList.remove("show"); }, 3200);
+    var p = eggAudio.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  musicBtn.addEventListener("click", function () {
+    if (eggAudio.paused) {
+      var p = eggAudio.play();
+      if (p && p.catch) p.catch(function () {});
+      musicBtn.classList.add("on"); musicBtn.textContent = "🎵 彩蛋音乐 开";
+    } else {
+      eggAudio.pause();
+      musicBtn.classList.remove("on"); musicBtn.textContent = "🎵 彩蛋音乐 关";
+    }
+  });
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest(".controls")) return;
     firecracker(e.clientX, Math.max(e.clientY, H * 0.1));
+    if (!eggUnlocked) {
+      eggClicks++;
+      if (eggClicks >= 50) unlockEgg();
+    }
   });
   window.addEventListener("resize", resize);
 
