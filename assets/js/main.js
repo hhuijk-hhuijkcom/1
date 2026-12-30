@@ -800,15 +800,37 @@
     loadWishes();
     updateBadge();
 
+    var autoStartSound = true;
+    function updateSoundUI() {
+      if (!soundBtn) return;
+      var on = Sound.isOn();
+      soundBtn.classList.toggle("on", on);
+      soundBtn.setAttribute("aria-label", on ? "关闭声音" : "开启声音");
+      soundBtn.title = on ? "关闭声音" : "开启声音";
+    }
     if (soundBtn) {
+      // 默认显示「开」：首次用户交互时自动开始发声（浏览器策略要求手势后才能播放音频）
+      soundBtn.classList.add("on");
+      soundBtn.setAttribute("aria-label", "关闭声音");
+      soundBtn.title = "关闭声音";
       soundBtn.addEventListener("click", function () {
+        autoStartSound = false;
         Sound.toggle();
-        var on = Sound.isOn();
-        soundBtn.classList.toggle("on", on);
-        soundBtn.setAttribute("aria-label", on ? "关闭声音" : "开启声音");
-        soundBtn.title = on ? "关闭声音" : "开启声音";
+        updateSoundUI();
       });
     }
+    function startSoundOnGesture() {
+      if (!autoStartSound) return;
+      autoStartSound = false;
+      if (!Sound.isOn()) { Sound.toggle(); }
+      updateSoundUI();
+      document.removeEventListener("pointerdown", startSoundOnGesture, true);
+      document.removeEventListener("keydown", startSoundOnGesture, true);
+      document.removeEventListener("touchstart", startSoundOnGesture, true);
+    }
+    document.addEventListener("pointerdown", startSoundOnGesture, true);
+    document.addEventListener("keydown", startSoundOnGesture, true);
+    document.addEventListener("touchstart", startSoundOnGesture, true);
 
     var lanternBtn = $("lanternBtn");
     if (lanternBtn) {
