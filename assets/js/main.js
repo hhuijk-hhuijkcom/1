@@ -545,14 +545,14 @@
     }
   }
 
-  /* ---------- 新年留言（GitHub Issue + Cloudflare Worker 中转） ---------- */
+  /* ---------- 新年留言（浏览器直接读写 GitHub Issue 评论） ---------- */
   var chatTimer = null;
-  function chatApiBase() {
-    if (window.CHAT_API) return window.CHAT_API;
-    var h = location.hostname;
-    if (h === "127.0.0.1" || h === "localhost") return location.origin + "/api/messages";
-    return "https://hhuijk.us.ci/api/messages";
-  }
+  var CHAT_OWNER = "hhuijk-hhuijkcom";
+  var CHAT_REPO = "1";
+  var CHAT_ISSUE = 1;
+  var GH_TOKEN_KEY = "ny2027_gh_token";
+  var CHAT_COMMENTS_URL = "https://api.github.com/repos/" + CHAT_OWNER + "/" + CHAT_REPO + "/issues/" + CHAT_ISSUE + "/comments";
+  function ghToken() { try { return localStorage.getItem(GH_TOKEN_KEY) || ""; } catch (e) { return ""; } }
   function fmtChatTime(ts) {
     try {
       var d = new Date(ts);
@@ -566,7 +566,13 @@
     var chatList = $("chatList");
     var chatName = $("chatName");
     var chatText = $("chatText");
-    var chatPass = $("chatPass");
+    var chatToken = $("chatToken");
+    if (chatToken) {
+      try { chatToken.value = ghToken(); } catch (e) {}
+      chatToken.addEventListener("change", function () {
+        try { localStorage.setItem(GH_TOKEN_KEY, chatToken.value.trim()); } catch (e) {}
+      });
+    }
     var chatSend = $("chatSend");
     if (!chatBtn || !chatModal || !chatList) return;
     var chatSeq = 0;
@@ -610,24 +616,30 @@
 
     function loadChat() {
       var seq = ++chatSeq;
+      var headers = { "Accept": "application/vnd.github+json" };
+      var tk = ghToken();
+      if (tk) headers["Authorization"] = "token " + tk;
       var ctrl = ("AbortController" in window) ? new AbortController() : null;
-      var opts = { cache: "no-store" };
+      var opts = { cache: "no-store", headers: headers };
       if (ctrl) opts.signal = ctrl.signal;
-      var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
-      fetch(chatApiBase(), opts).then(function (r) {
+      var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+      fetch(CHAT_COMMENTS_URL + "?per_page=100", opts).then(function (r) {
         clearTimeout(to);
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
-      }).then(function (d) {
-        if (seq !== chatSeq) return; // 忽略过期响应，避免覆盖最新
-        renderChat(d.messages || []);
+      }).then(function (arr) {
+        if (seq !== chatSeq) return; // 忽略过期响应
+        var msgs = (Array.isArray(arr) ? arr : []).map(function (c) {
+          return { text: c.body || "", user: (c.user && c.user.login) || "", ts: c.created_at };
+        });
+        renderChat(msgs);
       }).catch(function () {
         if (seq !== chatSeq) return;
         if (!chatList.dataset.loaded) {
           chatList.innerHTML = "";
           var e = document.createElement("div");
           e.className = "chat-empty";
-          e.textContent = "留言服务暂不可用（可能尚未部署 Cloudflare Worker）";
+          e.textContent = "留言加载失败（无法访问 api.github.com 或稍后重试）";
           chatList.appendChild(e);
         }
       });
@@ -656,20 +668,22 @@
       chatSend.addEventListener("click", function () {
         var text = (chatText && chatText.value || "").trim();
         if (!text) { showToast("说点什么再发送吧～"); return; }
-        var payload = { name: (chatName && chatName.value || "").trim() || "匿名", text: text };
-        var headers = { "Content-Type": "application/json" };
-        if (chatPass && chatPass.value) headers["x-passcode"] = chatPass.value;
+        var tk = (chatToken && chatToken.value || "").trim() || ghToken();
+        if (!tk) { showToast("请先填入你的 GitHub Token（仅存本机，用于发送）"); if (chatToken) chatToken.focus(); return; }
+        try { localStorage.setItem(GH_TOKEN_KEY, tk); } catch (e) {}
+        var name = (chatName && chatName.value || "").trim() || "匿名";
+        var headers = { "Accept": "application/vnd.github+json", "Content-Type": "application/json", "Authorization": "token " + tk };
         chatSend.disabled = true;
-        fetch(chatApiBase(), { method: "POST", headers: headers, body: JSON.stringify(payload) })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        fetch(CHAT_COMMENTS_URL, { method: "POST", headers: headers, body: JSON.stringify({ body: name + "：" + text }) })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
           .then(function (res) {
             chatSend.disabled = false;
-            if (!res.ok) { showToast("发送失败：" + ((res.d && res.d.error) || "请稍后再试")); return; }
+            if (!res.ok) { showToast("发送失败(" + res.status + ")：" + ((res.d && res.d.message) || "Token 无效或无权限")); return; }
             if (chatText) chatText.value = "";
             showToast("留言已发送");
             loadChat();
           })
-          .catch(function () { chatSend.disabled = false; showToast("发送失败，请检查网络或服务配置"); });
+          .catch(function () { chatSend.disabled = false; showToast("发送失败，请检查网络或 Token"); });
       });
     }
   }
