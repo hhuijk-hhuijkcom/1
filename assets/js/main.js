@@ -136,8 +136,9 @@
     function stopMusic() {
       if (timer) { clearInterval(timer); timer = null; }
     }
-    function boom() {
+    function boom(mul) {
       if (!enabled || !ctx) return;
+      var k = (typeof mul === "number" && mul > 0) ? mul : 1;
       var t = ctx.currentTime, dur = 0.4, sr = ctx.sampleRate;
       var buf = ctx.createBuffer(1, Math.floor(sr * dur), sr);
       var d = buf.getChannelData(0);
@@ -147,13 +148,13 @@
       var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1100;
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.0, t);
-      g.gain.linearRampToValueAtTime(0.4, t + 0.01);
+      g.gain.linearRampToValueAtTime(0.4 * k, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       src.connect(lp); lp.connect(g); g.connect(master); src.start(t); src.stop(t + dur);
       var o = ctx.createOscillator(); o.type = "sine";
       o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.3);
       var g2 = ctx.createGain();
-      g2.gain.setValueAtTime(0.45, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      g2.gain.setValueAtTime(0.45 * k, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
       o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 0.32);
     }
     function sparkle() {
@@ -181,41 +182,69 @@
     };
   })();
 
-  /* ---------- 烟花 ---------- */
+  /* ---------- 烟花（大炸 + 连环小炸/鞭炮 + 拖尾） ---------- */
   var rockets = [];
   var particles = [];
 
-  function launchRocket(targetX, targetY) {
-    var x = targetX != null ? targetX : rand(W * 0.15, W * 0.85);
-    var ty = targetY != null ? targetY : rand(H * 0.12, H * 0.5);
-    var color = PALETTE[(Math.random() * PALETTE.length) | 0];
+  function pickColor() { return PALETTE[(Math.random() * PALETTE.length) | 0]; }
+
+  function launchRocket(targetX, targetY, opt) {
+    opt = opt || {};
+    var x = targetX != null ? targetX : rand(W * 0.12, W * 0.88);
+    var ty = targetY != null ? targetY : rand(H * 0.10, H * 0.5);
     rockets.push({
       x: x, y: H + 10, tx: x + rand(-40, 40), ty: ty,
-      vy: rand(-13, -9.5), color: color
+      vy: opt.vy != null ? opt.vy : rand(-13.5, -9.5),
+      color: opt.color || pickColor(),
+      big: !!opt.big
     });
   }
 
-  function explode(x, y, color) {
-    var count = 60 + Math.floor(Math.random() * 60);
-    var ring = Math.random() < 0.45;
-    var speed = rand(2.2, 5.2);
+  // 单个爆点（big=true 更大更亮，带拖尾）
+  function burst(x, y, color, big) {
+    var count = big ? (150 + ((Math.random() * 90) | 0)) : (40 + ((Math.random() * 40) | 0));
+    var ring = Math.random() < (big ? 0.6 : 0.4);
+    var speed = big ? rand(3.2, 6.4) : rand(1.8, 3.6);
+    var pal = [color, pickColor(), pickColor()];
     for (var i = 0; i < count; i++) {
-      var ang = (Math.PI * 2 * i) / count + rand(-0.05, 0.05);
-      var sp = ring ? speed : rand(1.2, speed + 1.5);
-      var c = Math.random() < 0.72 ? color : PALETTE[(Math.random() * PALETTE.length) | 0];
+      var ang = (Math.PI * 2 * i) / count + rand(-0.06, 0.06);
+      var sp = ring ? speed : rand(0.8, speed + 1.8);
+      var c = (i % 7 === 0) ? "#ffffff" : pal[i % pal.length];
       particles.push({
-        x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-        life: 1, decay: rand(0.008, 0.018), color: c, size: rand(1, 2.6),
-        glimmer: Math.random() < 0.35
+        x: x, y: y, px: x, py: y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        life: 1, decay: rand(0.007, 0.016), color: c, size: rand(1, big ? 3 : 2.4),
+        glimmer: Math.random() < 0.4, trail: big && Math.random() < 0.5
       });
     }
-    for (var k = 0; k < 14; k++) {
+    for (var k = 0; k < (big ? 26 : 10); k++) {
       particles.push({
-        x: x, y: y, vx: rand(-1.4, 1.4), vy: rand(-1.4, 1.4),
-        life: 1, decay: rand(0.02, 0.04), color: "#ffffff", size: rand(1, 2), glimmer: false
+        x: x, y: y, px: x, py: y,
+        vx: rand(-2, 2), vy: rand(-2, 2),
+        life: 1, decay: rand(0.02, 0.045), color: "#ffffff", size: rand(1, 2), glimmer: false, trail: false
       });
     }
-    Sound.boom();
+    Sound.boom(big ? 1 : 0.5);
+  }
+
+  // 鞭炮：先一个「大炸」，随后周围连续多个「小炸」
+  function firecracker(x, y) {
+    x = x != null ? x : rand(W * 0.2, W * 0.8);
+    y = y != null ? y : rand(H * 0.18, H * 0.5);
+    burst(x, y, pickColor(), true);
+    var n = 6 + ((Math.random() * 5) | 0); // 6~10 个小炸
+    var spread = Math.min(W, H) * 0.3;
+    for (var i = 0; i < n; i++) {
+      (function (idx) {
+        setTimeout(function () {
+          var ang = Math.random() * Math.PI * 2;
+          var r = 40 + Math.random() * spread;
+          var mx = Math.max(20, Math.min(W - 20, x + Math.cos(ang) * r));
+          var my = Math.max(30, Math.min(H * 0.72, y + Math.sin(ang) * r * 0.7));
+          burst(mx, my, pickColor(), false);
+        }, 150 + idx * (90 + Math.random() * 130));
+      })(i);
+    }
   }
 
   function updateFireworks() {
@@ -231,17 +260,23 @@
       fxCtx.beginPath();
       fxCtx.fillStyle = r.color;
       fxCtx.globalAlpha = 0.9;
-      fxCtx.arc(r.x, r.y, 1.8, 0, Math.PI * 2);
+      fxCtx.arc(r.x, r.y, r.big ? 2.4 : 1.8, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.globalAlpha = 0.4;
+      fxCtx.beginPath();
+      fxCtx.arc(r.x, r.y + 8, 2.8, 0, Math.PI * 2);
       fxCtx.fill();
       fxCtx.globalAlpha = 1;
       if (r.y <= r.ty || r.vy > -1) {
-        explode(r.x, r.y, r.color);
+        if (r.big) { firecracker(r.x, r.y); }
+        else { burst(r.x, r.y, r.color, Math.random() < 0.25); }
         rockets.splice(i, 1);
       }
     }
 
     for (var j = particles.length - 1; j >= 0; j--) {
       var p = particles[j];
+      p.px = p.x; p.py = p.y;
       p.vy += 0.045;
       p.vx *= 0.985;
       p.vy *= 0.985;
@@ -250,10 +285,19 @@
       p.life -= p.decay;
       if (p.life <= 0) { particles.splice(j, 1); continue; }
       fxCtx.globalAlpha = Math.max(p.life, 0) * (p.glimmer ? (0.5 + 0.5 * Math.random()) : 1);
-      fxCtx.fillStyle = p.color;
-      fxCtx.beginPath();
-      fxCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-      fxCtx.fill();
+      if (p.trail) {
+        fxCtx.strokeStyle = p.color;
+        fxCtx.lineWidth = Math.max(0.6, p.size * p.life * 0.8);
+        fxCtx.beginPath();
+        fxCtx.moveTo(p.px, p.py);
+        fxCtx.lineTo(p.x, p.y);
+        fxCtx.stroke();
+      } else {
+        fxCtx.fillStyle = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
     }
     fxCtx.globalAlpha = 1;
   }
@@ -294,9 +338,12 @@
   function loop(now) {
     drawBackground(now);
     updateFireworks();
-    if (!reducedMotion && now - lastAutoLaunch > rand(1100, 2100)) {
+    if (!reducedMotion && now - lastAutoLaunch > rand(1000, 2000)) {
       lastAutoLaunch = now;
-      launchRocket();
+      var roll = Math.random();
+      if (roll < 0.3) { firecracker(); }
+      else if (roll < 0.5) { launchRocket(null, null, { big: true }); }
+      else { launchRocket(); }
     }
     requestAnimationFrame(loop);
   }
@@ -376,7 +423,11 @@
     wishBtn.innerHTML = '再放一场<svg class="star" viewBox="0 0 24 24" aria-hidden="true">' +
       '<path d="M12 0c.7 6.2 5.1 10.6 12 12-6.9 1.4-11.3 5.8-12 12-.7-6.2-5.1-10.6-12-12C6.9 10.6 11.3 6.2 12 0z"/></svg>';
     for (var i = 0; i < 10; i++) {
-      (function (n) { setTimeout(function () { launchRocket(); }, n * 160); })(i);
+      (function (n) {
+        setTimeout(function () {
+          if (n % 3 === 0) { firecracker(); } else { launchRocket(); }
+        }, n * 160);
+      })(i);
     }
   }
 
@@ -820,8 +871,12 @@
 
   /* ---------- 事件：点击放烟花 ---------- */
   function burstAt(clientX, clientY) {
-    launchRocket(clientX, clientY);
-    launchRocket(clientX + rand(-60, 60), clientY + rand(-40, 40));
+    if (Math.random() < 0.5) {
+      firecracker(clientX, clientY);
+    } else {
+      launchRocket(clientX, clientY);
+      launchRocket(clientX + rand(-60, 60), clientY + rand(-40, 40), { big: Math.random() < 0.4 });
+    }
   }
 
   document.addEventListener("click", function (e) {
@@ -832,9 +887,13 @@
   });
 
   wishBtn.addEventListener("click", function () {
-    var times = celebrated ? 6 : 4;
+    var times = celebrated ? 4 : 3;
     for (var i = 0; i < times; i++) {
-      (function (n) { setTimeout(function () { launchRocket(); }, n * 150); })(i);
+      (function (n) {
+        setTimeout(function () {
+          if (n === 1) { firecracker(); } else { launchRocket(null, null, { big: n === 0 }); }
+        }, n * 150);
+      })(i);
     }
     nextWish();
   });
