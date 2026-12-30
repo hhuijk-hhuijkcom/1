@@ -61,11 +61,10 @@ npx serve .
 
 > 说明：AtomGit Action 目前为内测功能，需在「项目设置 → 基础设置 → Actions 权限控制」中开启，并按提示申请流水线内测名额后方可运行。
 
-## 新年留言 · 多人一起聊（直接读 GitHub）
+## 新年留言 · 匿名评论（Waline）
 
-页面右下角工具栏的「留言」图标可打开多人留言面板：消息保存在 GitHub 仓库 `hhuijk-hhuijkcom/1` 的 **Issue #1 评论**中，浏览器**直接调用 `api.github.com`**（无需后端、免备案）。
+页面右下角工具栏的「留言」图标可打开 **Waline 匿名评论**：访客填个昵称即可发言，**无需登录**（不强制 GitHub/QQ/微信）。评论数据存于你自建的 Waline 服务端（可部署到 Vercel / Zeabur / Docker / 国内服务器等）。
 
-- 读取：`GET https://api.github.com/repos/hhuijk-hhuijkcom/1/issues/1/comments`（公开仓库，匿名即可读，页面每 10 秒刷新）
-- 发送：同地址 `POST`，需在面板填入**自己的 GitHub Token**（仅存浏览器 localStorage，不登录、不上传第三方；Token 需具备该仓库 Issues 写权限）
-- 针对国内：`api.github.com` 多数网络可直连（不要用 `raw.githubusercontent.com`，会被重置）
-- `cloudflare-worker/` 为可选的代理方案（个别网络直连不稳定时可改用）
+- 客户端已内置：`assets/vendor/waline.umd.js` 与 `waline.css`（国内加载更稳）
+- 启用步骤：按 https://waline.js.org/guide/deploy/ 部署 Waline 服务端拿到地址后，把 `assets/js/main.js` 顶部的 `WALINE_SERVER` 改成你的服务端地址即可
+- 未配置前，留言面板会提示「评论服务尚未配置」，不影响其它功能
