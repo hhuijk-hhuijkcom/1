@@ -93,6 +93,27 @@
   var card = document.getElementById("card");
   var current = null;
 
+  // 默认开启的音效（首次点击抽签即响；浏览器要求用户手势后才能播放）
+  var actx = null;
+  function chime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+      var t = actx.currentTime;
+      [660, 880, 1320].forEach(function (f, i) {
+        var o = actx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+        var g = actx.createGain();
+        var st = t + i * 0.09;
+        g.gain.setValueAtTime(0, st);
+        g.gain.linearRampToValueAtTime(0.18, st + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.5);
+        o.connect(g); g.connect(actx.destination); o.start(st); o.stop(st + 0.5);
+      });
+    } catch (e) {}
+  }
+
   function draw() {
     var s = SIGNS[(Math.random() * SIGNS.length) | 0];
     current = s;
@@ -102,6 +123,7 @@
     grade.textContent = s.grade;
     verse.textContent = s.verse;
     meaning.textContent = s.meaning;
+    chime();
   }
   document.getElementById("drawBtn").addEventListener("click", draw);
 
