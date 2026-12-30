@@ -18,6 +18,7 @@
   <link rel="apple-touch-icon" href="assets/icon.svg" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/vendor/waline.css" />
 </head>
 <body>
   <!-- 背景层：星空 + 雪花 -->
@@ -120,16 +121,10 @@
   <div class="modal" id="chatModal" hidden>
     <div class="modal-card chat-card" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
       <h2 id="chatTitle">新年留言 · 一起聊聊</h2>
-      <p class="modal-sub">消息保存在 GitHub Issue，直接读取 · 每 10 秒刷新 · 发送需填自己的 GitHub Token（仅存本机、不登录）</p>
-      <div class="chat-list" id="chatList"><div class="chat-empty">加载中…</div></div>
-      <div class="chat-form">
-        <input id="chatName" class="chat-name" maxlength="20" placeholder="昵称（可选）" />
-        <textarea id="chatText" class="wish-input chat-text" maxlength="200" placeholder="说点什么，让大家一起看到…"></textarea>
-        <div class="chat-actions">
-          <input id="chatToken" class="chat-pass" type="password" maxlength="80" placeholder="GitHub Token（发送用，仅存本机）" autocomplete="off" />
-          <button class="btn-sm ghost" type="button" data-close>关闭</button>
-          <button class="btn-sm primary" type="button" id="chatSend">发送</button>
-        </div>
+      <p class="modal-sub">匿名留言 · 填个昵称即可，无需登录</p>
+      <div id="waline" class="waline-wrap"></div>
+      <div class="modal-actions">
+        <button class="btn-sm ghost" type="button" data-close>关闭</button>
       </div>
     </div>
   </div>
@@ -137,6 +132,7 @@
   <!-- Toast 提示 -->
   <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
+  <script src="assets/vendor/waline.umd.js"></script>
   <script src="assets/js/main.js"></script>
 </body>
 </html>
