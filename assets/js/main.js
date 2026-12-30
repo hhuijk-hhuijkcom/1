@@ -182,9 +182,12 @@
     };
   })();
 
-  /* ---------- 烟花（大炸 + 连环小炸/鞭炮 + 拖尾） ---------- */
+  /* ---------- 烟花（大炸 + 连环小炸/鞭炮 + 拖尾 + 烟雾 + 闪光） ---------- */
   var rockets = [];
   var particles = [];
+  var flashes = [];
+  var smoke = [];
+  var intensity = 1.6; // 愉悦强度：越临近新年越大，烟花越多
 
   function pickColor() { return PALETTE[(Math.random() * PALETTE.length) | 0]; }
 
@@ -194,13 +197,13 @@
     var ty = targetY != null ? targetY : rand(H * 0.10, H * 0.5);
     rockets.push({
       x: x, y: H + 10, tx: x + rand(-40, 40), ty: ty,
-      vy: opt.vy != null ? opt.vy : rand(-13.5, -9.5),
+      vy: opt.vy != null ? opt.vy : rand(-9.2, -6.2), // 升空更慢
       color: opt.color || pickColor(),
       big: !!opt.big
     });
   }
 
-  // 单个爆点（big=true 更大更亮，带拖尾）
+  // 单个爆点（big=true 更大更亮，带拖尾/闪光/烟雾）
   function burst(x, y, color, big) {
     var count = big ? (150 + ((Math.random() * 90) | 0)) : (40 + ((Math.random() * 40) | 0));
     var ring = Math.random() < (big ? 0.6 : 0.4);
@@ -224,6 +227,19 @@
         life: 1, decay: rand(0.02, 0.045), color: "#ffffff", size: rand(1, 2), glimmer: false, trail: false
       });
     }
+    // 爆炸闪光
+    flashes.push({ x: x, y: y, life: 1, decay: big ? 0.05 : 0.07, maxR: big ? 190 : 110 });
+    // 烟雾
+    var puffs = big ? 8 : 4;
+    for (var s = 0; s < puffs; s++) {
+      smoke.push({
+        x: x + rand(-10, 10), y: y + rand(-10, 10),
+        vx: rand(-0.5, 0.5), vy: rand(-0.9, -0.25),
+        life: 1, decay: rand(0.006, 0.012), size: rand(6, big ? 16 : 11), grow: rand(0.15, 0.45)
+      });
+    }
+    if (smoke.length > 180) smoke.splice(0, smoke.length - 180);
+    if (flashes.length > 40) flashes.splice(0, flashes.length - 40);
     Sound.boom(big ? 1 : 0.5);
   }
 
@@ -251,8 +267,42 @@
     fxCtx.globalCompositeOperation = "destination-out";
     fxCtx.fillStyle = "rgba(0,0,0,0.16)";
     fxCtx.fillRect(0, 0, W, H);
+
+    // 烟雾（火花之下、柔和灰白扩散，轻量绘制）
+    fxCtx.globalCompositeOperation = "source-over";
+    for (var s = smoke.length - 1; s >= 0; s--) {
+      var sm = smoke[s];
+      sm.x += sm.vx; sm.y += sm.vy; sm.size += sm.grow; sm.life -= sm.decay;
+      if (sm.life <= 0) { smoke.splice(s, 1); continue; }
+      if (sm.size > 70) sm.size = 70;
+      fxCtx.globalAlpha = sm.life * 0.09;
+      fxCtx.fillStyle = "#aab0c0";
+      fxCtx.beginPath();
+      fxCtx.arc(sm.x, sm.y, sm.size, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+
     fxCtx.globalCompositeOperation = "lighter";
 
+    // 爆炸闪光
+    for (var f = flashes.length - 1; f >= 0; f--) {
+      var fl = flashes[f];
+      fl.life -= fl.decay;
+      if (fl.life <= 0) { flashes.splice(f, 1); continue; }
+      var rad = Math.max(1, fl.maxR * (1 - fl.life));
+      var fa = fl.life * fl.life;
+      var fg = fxCtx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, rad);
+      fg.addColorStop(0, "rgba(255,255,255," + (0.55 * fa).toFixed(3) + ")");
+      fg.addColorStop(0.4, "rgba(180,205,255," + (0.18 * fa).toFixed(3) + ")");
+      fg.addColorStop(1, "rgba(0,0,0,0)");
+      fxCtx.globalAlpha = 1;
+      fxCtx.fillStyle = fg;
+      fxCtx.beginPath();
+      fxCtx.arc(fl.x, fl.y, rad, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+
+    // 火箭
     for (var i = rockets.length - 1; i >= 0; i--) {
       var r = rockets[i];
       r.y += r.vy;
@@ -274,6 +324,7 @@
       }
     }
 
+    // 火花
     for (var j = particles.length - 1; j >= 0; j--) {
       var p = particles[j];
       p.px = p.x; p.py = p.y;
@@ -338,12 +389,20 @@
   function loop(now) {
     drawBackground(now);
     updateFireworks();
-    if (!reducedMotion && now - lastAutoLaunch > rand(1000, 2000)) {
-      lastAutoLaunch = now;
-      var roll = Math.random();
-      if (roll < 0.3) { firecracker(); }
-      else if (roll < 0.5) { launchRocket(null, null, { big: true }); }
-      else { launchRocket(); }
+    if (!reducedMotion) {
+      var gap = rand(1300, 2400) / intensity;
+      if (now - lastAutoLaunch > gap) {
+        lastAutoLaunch = now;
+        var roll = Math.random();
+        if (roll < 0.32) { firecracker(); }
+        else if (roll < 0.55) { launchRocket(null, null, { big: true }); }
+        else { launchRocket(); }
+        // 越临近新年，偶尔一次多放几发
+        if (Math.random() < (intensity - 1) * 0.4) {
+          launchRocket(null, null, { big: Math.random() < 0.5 });
+          if (Math.random() < (intensity - 1) * 0.25) { firecracker(); }
+        }
+      }
     }
     requestAnimationFrame(loop);
   }
@@ -410,6 +469,9 @@
       }
     }
     var sec = Math.max(0, Math.floor((m.date - new Date()) / 1000));
+    // 越临近新年，强度越大（烟花越多）
+    var remDays = sec / 86400;
+    intensity = Math.max(1, Math.min(3.2, 1 + (1 - Math.min(remDays / 30, 1)) * 2.8));
     el.days.textContent = pad(Math.floor(sec / 86400));
     el.hours.textContent = pad(Math.floor((sec % 86400) / 3600));
     el.minutes.textContent = pad(Math.floor((sec % 3600) / 60));
