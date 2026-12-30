@@ -206,7 +206,7 @@
 
   // 单个爆点（big=true 更大更亮，带拖尾/闪光/烟雾）
   function burst(x, y, color, big) {
-    var count = big ? (150 + ((Math.random() * 90) | 0)) : (40 + ((Math.random() * 40) | 0));
+    var count = big ? (80 + ((Math.random() * 50) | 0)) : (24 + ((Math.random() * 22) | 0));
     var ring = Math.random() < (big ? 0.6 : 0.4);
     var speed = big ? rand(3.2, 6.4) : rand(1.8, 3.6);
     var pal = [color, pickColor(), pickColor()];
@@ -217,26 +217,26 @@
       particles.push({
         x: x, y: y, px: x, py: y,
         vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-        life: 1, decay: rand(0.007, 0.016), color: c, size: rand(1, big ? 3 : 2.4),
+        life: 1, decay: rand(0.011, 0.025), color: c, size: rand(1, big ? 3 : 2.4),
         glimmer: Math.random() < 0.4, trail: big && Math.random() < 0.5
       });
     }
-    for (var k = 0; k < (big ? 26 : 10); k++) {
+    for (var k = 0; k < (big ? 14 : 6); k++) {
       particles.push({
         x: x, y: y, px: x, py: y,
         vx: rand(-2, 2), vy: rand(-2, 2),
-        life: 1, decay: rand(0.02, 0.045), color: "#ffffff", size: rand(1, 2), glimmer: false, trail: false
+        life: 1, decay: rand(0.032, 0.062), color: "#ffffff", size: rand(1, 2), glimmer: false, trail: false
       });
     }
     // 爆炸闪光
     flashes.push({ x: x, y: y, life: 1, decay: big ? 0.05 : 0.07, maxR: big ? 190 : 110 });
     // 烟雾
-    var puffs = big ? 8 : 4;
+    var puffs = big ? 5 : 3;
     for (var s = 0; s < puffs; s++) {
       smoke.push({
         x: x + rand(-10, 10), y: y + rand(-10, 10),
         vx: rand(-0.5, 0.5), vy: rand(-0.9, -0.25),
-        life: 1, decay: rand(0.006, 0.012), size: rand(6, big ? 16 : 11), grow: rand(0.15, 0.45)
+        life: 1, decay: rand(0.010, 0.020), size: rand(6, big ? 16 : 11), grow: rand(0.15, 0.45)
       });
     }
     if (smoke.length > 180) smoke.splice(0, smoke.length - 180);
@@ -249,7 +249,7 @@
     x = x != null ? x : rand(W * 0.2, W * 0.8);
     y = y != null ? y : rand(H * 0.18, H * 0.5);
     burst(x, y, pickColor(), true);
-    var n = 6 + ((Math.random() * 5) | 0); // 6~10 个小炸
+    var n = 3 + ((Math.random() * 3) | 0); // 3~5 个小炸
     var spread = Math.min(W, H) * 0.3;
     for (var i = 0; i < n; i++) {
       (function (idx) {
@@ -438,17 +438,17 @@
     drawBackground(now);
     updateFireworks();
     if (!reducedMotion) {
-      var gap = rand(1300, 2400) / intensity;
+      var gap = rand(2600, 4200) / intensity;
       if (now - lastAutoLaunch > gap) {
         lastAutoLaunch = now;
         var roll = Math.random();
-        if (roll < 0.32) { firecracker(); }
-        else if (roll < 0.55) { launchRocket(null, null, { big: true }); }
+        if (roll < 0.18) { firecracker(); }
+        else if (roll < 0.42) { launchRocket(null, null, { big: true }); }
         else { launchRocket(); }
         // 越临近新年，偶尔一次多放几发
-        if (Math.random() < (intensity - 1) * 0.4) {
+        if (Math.random() < (intensity - 1) * 0.15) {
           launchRocket(null, null, { big: Math.random() < 0.5 });
-          if (Math.random() < (intensity - 1) * 0.25) { firecracker(); }
+          if (Math.random() < (intensity - 1) * 0.08) { firecracker(); }
         }
       }
     }
@@ -519,7 +519,7 @@
     var sec = Math.max(0, Math.floor((m.date - new Date()) / 1000));
     // 越临近新年，强度越大（烟花越多）
     var remDays = sec / 86400;
-    intensity = Math.max(1, Math.min(3.2, 1 + (1 - Math.min(remDays / 30, 1)) * 2.8));
+    intensity = Math.max(1, Math.min(2, 1 + (1 - Math.min(remDays / 30, 1))));
     el.days.textContent = pad(Math.floor(sec / 86400));
     el.hours.textContent = pad(Math.floor((sec % 86400) / 3600));
     el.minutes.textContent = pad(Math.floor((sec % 3600) / 60));
