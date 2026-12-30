@@ -166,11 +166,24 @@
     if (auto) autoLoop(); else clearTimeout(autoTimer);
   });
   var soundBtn = document.getElementById("soundBtn");
+  var autoSound = true;
+  soundBtn.classList.add("on");
+  soundBtn.textContent = "音效 开";
   soundBtn.addEventListener("click", function () {
+    autoSound = false;
     if (!audio()) return;
     soundOn = !soundOn; soundBtn.classList.toggle("on", soundOn); soundBtn.textContent = "音效 " + (soundOn ? "开" : "关");
     if (soundOn) boom(0.6);
   });
+  function startSoundOnGesture() {
+    if (!autoSound) return;
+    autoSound = false;
+    if (audio()) { soundOn = true; soundBtn.classList.add("on"); soundBtn.textContent = "音效 开"; boom(0.6); }
+    document.removeEventListener("pointerdown", startSoundOnGesture, true);
+    document.removeEventListener("keydown", startSoundOnGesture, true);
+  }
+  document.addEventListener("pointerdown", startSoundOnGesture, true);
+  document.addEventListener("keydown", startSoundOnGesture, true);
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest(".controls")) return;
     firecracker(e.clientX, Math.max(e.clientY, H * 0.1));
