@@ -61,12 +61,11 @@ npx serve .
 
 > 说明：AtomGit Action 目前为内测功能，需在「项目设置 → 基础设置 → Actions 权限控制」中开启，并按提示申请流水线内测名额后方可运行。
 
-## 新年留言 · 多人一起聊（GitHub + Cloudflare）
+## 新年留言 · 多人一起聊（直接读 GitHub）
 
-页面右下角工具栏的「留言」图标可打开多人留言面板：消息保存在 GitHub 仓库的 Issue 评论中，通过 `cloudflare-worker/` 里的 Cloudflare Worker 转发，**GitHub Token 只存在 Cloudflare 的 Secret**，前端不含任何密钥。
+页面右下角工具栏的「留言」图标可打开多人留言面板：消息保存在 GitHub 仓库 `hhuijk-hhuijkcom/1` 的 **Issue #1 评论**中，浏览器**直接调用 `api.github.com`**（无需后端、免备案）。
 
-- 读取：`GET https://hhuijk.us.ci/api/messages`（公开可读，页面每 10 秒轮询）
-- 发送：`POST https://hhuijk.us.ci/api/messages`（前端自动调用；若服务端设置了 `POST_PASSCODE` 需在面板填写口令）
-- 未部署 Worker 时，留言面板会提示「服务暂不可用」，不影响其它功能。
-
-部署方法见 [`cloudflare-worker/README.md`](cloudflare-worker/README.md)。
+- 读取：`GET https://api.github.com/repos/hhuijk-hhuijkcom/1/issues/1/comments`（公开仓库，匿名即可读，页面每 10 秒刷新）
+- 发送：同地址 `POST`，需在面板填入**自己的 GitHub Token**（仅存浏览器 localStorage，不登录、不上传第三方；Token 需具备该仓库 Issues 写权限）
+- 针对国内：`api.github.com` 多数网络可直连（不要用 `raw.githubusercontent.com`，会被重置）
+- `cloudflare-worker/` 为可选的代理方案（个别网络直连不稳定时可改用）
