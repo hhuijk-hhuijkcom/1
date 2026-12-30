@@ -700,6 +700,42 @@
   }
 
   /* ---------- 工具栏 / 弹窗 / PWA 初始化 ---------- */
+  /* ---------- 新年留言（Waline 匿名评论，无需登录） ---------- */
+  var WALINE_SERVER = window.WALINE_SERVER || "https://YOUR-WALINE.vercel.app"; // 部署 Waline 后改成你的服务端地址
+  var walineMounted = false;
+  function initWaline() {
+    var chatBtn = $("chatBtn");
+    var chatModal = $("chatModal");
+    var host = $("waline");
+    if (!chatBtn || !chatModal || !host) return;
+    function mount() {
+      if (walineMounted) return;
+      walineMounted = true;
+      var configured = WALINE_SERVER && WALINE_SERVER.indexOf("YOUR-WALINE") === -1;
+      if (!configured || typeof window.Waline === "undefined") {
+        host.innerHTML = '<div class="chat-empty">评论服务尚未配置：部署 Waline 后，把 serverURL 填入 assets/js/main.js 顶部的 WALINE_SERVER 即可。</div>';
+        return;
+      }
+      try {
+        window.Waline.init({
+          el: "#waline",
+          serverURL: WALINE_SERVER,
+          lang: "zh-CN",
+          dark: true,
+          login: "disable",
+          requiredMeta: ["nick"],
+          placeholder: "写下你的新年祝福（填个昵称即可，无需登录）…"
+        });
+      } catch (e) {
+        host.innerHTML = '<div class="chat-empty">评论加载失败：' + ((e && e.message) || e) + '</div>';
+      }
+    }
+    chatBtn.addEventListener("click", function () {
+      openModal(chatModal);
+      setTimeout(mount, 30);
+    });
+  }
+
   function initUI() {
     toastWrap = $("toastWrap");
     lanternLayer = $("lanterns");
@@ -779,7 +815,7 @@
       });
     }
 
-    initChat();
+    initWaline();
   }
 
   /* ---------- 事件：点击放烟花 ---------- */
