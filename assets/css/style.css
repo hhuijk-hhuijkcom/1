@@ -570,3 +570,8 @@ body.modal-open { overflow: hidden; }
 .chat-text { min-height: 64px; }
 .chat-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
 .chat-actions .chat-pass { flex: 1; }
+
+/* ===== Waline 匿名评论容器 ===== */
+.waline-wrap { min-height: 160px; }
+.waline-wrap .chat-empty { color: var(--ink-soft); text-align: center; padding: 40px 12px; font-size: 0.9rem; line-height: 1.6; }
+.chat-card .modal-actions { margin-top: 12px; }
