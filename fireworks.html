@@ -73,7 +73,7 @@
   function pick(a) { return a[(Math.random() * a.length) | 0]; }
   function rand(a, b) { return a + Math.random() * (b - a); }
 
-  var rockets = [], parts = [], smoke = [], flashes = [];
+  var rockets = [], parts = [], smoke = [], flashes = [], trails = [];
   function launch(tx, ty, opt) {
     opt = opt || {};
     var x = tx != null ? tx : rand(W * 0.15, W * 0.85);
@@ -144,6 +144,15 @@
     ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = "rgba(0,0,0,0.16)";
     ctx.fillRect(0, 0, W, H);
+    // 发射烟雾轨迹
+    ctx.globalCompositeOperation = "source-over";
+    for (var tr = trails.length - 1; tr >= 0; tr--) {
+      var tt = trails[tr];
+      tt.x += tt.vx; tt.y += tt.vy; tt.size += tt.grow; tt.life -= tt.decay;
+      if (tt.life <= 0) { trails.splice(tr, 1); continue; }
+      ctx.globalAlpha = tt.life * 0.16; ctx.fillStyle = "#c9cede";
+      ctx.beginPath(); ctx.arc(tt.x, tt.y, tt.size, 0, Math.PI * 2); ctx.fill();
+    }
     // 烟雾
     ctx.globalCompositeOperation = "source-over";
     for (var sm2 = smoke.length - 1; sm2 >= 0; sm2--) {
@@ -174,6 +183,7 @@
       var r = rockets[i];
       r.y += r.vy; r.x += (r.tx - r.x) * 0.012;
       ctx.beginPath(); ctx.fillStyle = r.color; ctx.globalAlpha = 0.9; ctx.arc(r.x, r.y, r.big ? 2.4 : 1.8, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      if (Math.random() < 0.85) { trails.push({ x: r.x + rand(-2, 2), y: r.y + rand(0, 5), vx: rand(-0.25, 0.25), vy: rand(0.2, 0.7), life: 1, decay: rand(0.03, 0.055), size: rand(2.5, 5.5), grow: rand(0.25, 0.5) }); if (trails.length > 320) trails.splice(0, trails.length - 320); }
       if (r.y <= r.ty || r.vy > -1) { if (r.big) firecracker(r.x, r.y); else burst(r.x, r.y, r.color, Math.random() < 0.25); rockets.splice(i, 1); }
     }
     for (var j = parts.length - 1; j >= 0; j--) {
