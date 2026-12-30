@@ -190,9 +190,26 @@
       var p = parts[j];
       p.px = p.x; p.py = p.y; p.vy += 0.045; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
       if (p.life <= 0) { parts.splice(j, 1); continue; }
-      ctx.globalAlpha = Math.max(p.life, 0) * (p.glim ? (0.5 + 0.5 * Math.random()) : 1);
-      if (p.trail) { ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(0.6, p.size * p.life * 0.8); ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-      else { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill(); }
+      var pa2 = Math.max(p.life, 0);
+      var pr = Math.max(0.4, p.size * p.life);
+      var palpha = pa2 * (p.glim ? (0.5 + 0.5 * Math.random()) : 1);
+      if (p.trail) {
+        ctx.globalAlpha = palpha; ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(0.6, pr * 0.8);
+        ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+        // 高光：拖尾上的白色亮芯
+        ctx.globalAlpha = Math.min(1, pa2 * 0.9); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(0.35, pr * 0.3);
+        ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+      } else {
+        // 光晕
+        ctx.globalAlpha = pa2 * 0.22; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, pr * 2.6, 0, Math.PI * 2); ctx.fill();
+        // 粒子本体
+        ctx.globalAlpha = palpha; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, Math.PI * 2); ctx.fill();
+        // 高光：白色亮芯（略微偏左上，形成镜面反光感）
+        ctx.globalAlpha = Math.min(1, pa2 * 1.15); ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(p.x - pr * 0.28, p.y - pr * 0.28, Math.max(0.35, pr * 0.42), 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
