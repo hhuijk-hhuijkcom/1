@@ -1,5 +1,5 @@
 /* Service Worker · 元旦新年站点离线缓存 */
-var CACHE = "ny2027-v2";
+var CACHE = "ny2027-v3";
 var ASSETS = [
   "./",
   "./index.html",
